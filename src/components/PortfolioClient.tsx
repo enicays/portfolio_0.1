@@ -10,7 +10,6 @@ import ProcessTimeline from "@/components/ProcessTimeline";
 import ProjectModal from "@/components/ProjectModal";
 import SelectedWork from "@/components/SelectedWork";
 import {
-  BudgetValue,
   ProjectId,
   ProjectTypeId,
   TIER_TO_PROJECT_TYPE,
@@ -19,7 +18,6 @@ import {
 
 export default function PortfolioClient() {
   const [projectType, setProjectType] = useState<ProjectTypeId>("showcase");
-  const [budget, setBudget] = useState<BudgetValue>("unsure");
   const [selectedTier, setSelectedTier] = useState<TierId | null>(null);
   const [handoffSeq, setHandoffSeq] = useState(0);
   const [activeProjectId, setActiveProjectId] = useState<ProjectId | null>(null);
@@ -29,7 +27,6 @@ export default function PortfolioClient() {
   const handleSelectTier = useCallback((tier: TierId) => {
     setSelectedTier(tier);
     setProjectType(TIER_TO_PROJECT_TYPE[tier]);
-    setBudget(tier);
     setHandoffSeq((prev) => prev + 1);
   }, []);
 
@@ -77,8 +74,6 @@ export default function PortfolioClient() {
           <Hero
             projectType={projectType}
             onProjectTypeChange={setProjectType}
-            budget={budget}
-            onBudgetChange={setBudget}
             selectedTier={selectedTier}
             onDismissTier={handleDismissTier}
             handoffSeq={handoffSeq}

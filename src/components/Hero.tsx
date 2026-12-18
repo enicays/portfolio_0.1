@@ -2,15 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { BudgetValue, ProjectTypeId, TierId } from "@/i18n/dictionary";
+import { ProjectTypeId, TierId } from "@/i18n/dictionary";
 import { buildWhatsAppUrl, EMAIL, TECH_STACK } from "@/lib/site";
 import QuoteWizard from "@/components/QuoteWizard";
 
 interface HeroProps {
   projectType: ProjectTypeId;
   onProjectTypeChange: (value: ProjectTypeId) => void;
-  budget: BudgetValue;
-  onBudgetChange: (value: BudgetValue) => void;
   selectedTier: TierId | null;
   onDismissTier: () => void;
   handoffSeq: number;
@@ -108,8 +106,6 @@ function HeroTrust({ className, copied, onCopyEmail }: HeroTrustProps) {
 export default function Hero({
   projectType,
   onProjectTypeChange,
-  budget,
-  onBudgetChange,
   selectedTier,
   onDismissTier,
   handoffSeq,
@@ -200,8 +196,6 @@ export default function Hero({
           <QuoteWizard
             projectType={projectType}
             onProjectTypeChange={onProjectTypeChange}
-            budget={budget}
-            onBudgetChange={onBudgetChange}
             selectedTier={selectedTier}
             onDismissTier={onDismissTier}
             handoffSeq={handoffSeq}
