@@ -1,315 +1,195 @@
 "use client";
 
-import React, { useEffect, useState, useRef } from "react";
 import Image from "next/image";
-import { Project } from "@/data/portfolioData";
-import {
-  GithubIcon,
-  CloseIcon,
-  ExternalLinkIcon,
-  MaximizeIcon,
-  GridIcon,
-  LayersIcon,
-  CpuIcon,
-  TrendingUpIcon,
-  ShieldCheckIcon,
-} from "./Icons";
+import { useEffect, useRef, useState } from "react";
+import { useLanguage } from "@/context/LanguageContext";
+import { ProjectId, PROJECTS_META } from "@/i18n/dictionary";
+import ProjectPreview from "@/components/ProjectPreview";
 
 interface ProjectModalProps {
-  project: Project | null;
+  projectId: ProjectId | null;
   onClose: () => void;
+  onRequestSimilar: () => void;
 }
 
-export default function ProjectModal({ project, onClose }: ProjectModalProps) {
-  const [activeScreenshotIdx, setActiveScreenshotIdx] = useState(0);
-  const scrollBodyRef = useRef<HTMLDivElement>(null);
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+export default function ProjectModal({
+  projectId,
+  onClose,
+  onRequestSimilar,
+}: ProjectModalProps) {
+  const { t } = useLanguage();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    setActiveScreenshotIdx(0);
-    // Scroll back to top whenever project changes
-    if (scrollBodyRef.current) {
-      scrollBodyRef.current.scrollTop = 0;
-    }
-  }, [project?.id]);
+    setActiveIndex(0);
+  }, [projectId]);
 
   useEffect(() => {
+    if (!projectId) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeBtnRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        );
+        if (focusables.length === 0) return;
+
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+
+        if (e.shiftKey) {
+          if (
+            document.activeElement === first ||
+            !dialogRef.current.contains(document.activeElement)
+          ) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
 
-    if (project) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-      // Temporarily pause smooth scroll instance while modal is open
-      window.__lenisSmooth?.stop();
-    }
-
+    document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.body.style.overflow = "unset";
-      window.removeEventListener("keydown", handleKeyDown);
-      window.__lenisSmooth?.start();
+      document.body.style.overflow = prevOverflow;
+      document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [project, onClose]);
+  }, [projectId, onClose]);
 
-  const handleModalWheel = (e: React.WheelEvent) => {
-    e.stopPropagation();
-    // If scrolling occurs outside the scrollable body (e.g. over header, footer, padding), forward delta to body
-    if (scrollBodyRef.current && !scrollBodyRef.current.contains(e.target as Node)) {
-      scrollBodyRef.current.scrollTop += e.deltaY;
-    }
-  };
+  if (!projectId) return null;
 
-  if (!project) return null;
+  const meta = PROJECTS_META[projectId];
+  const copy = t.work.projects[projectId];
+  const safeIndex = activeIndex < meta.screenshots.length ? activeIndex : 0;
 
   return (
     <div
-      data-lenis-prevent
-      onWheel={handleModalWheel}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[rgba(4,12,10,0.78)] backdrop-blur-sm overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="projectModalTitle"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
     >
-      {/* Backdrop (Solid darkening overlay, no blur gimmick) */}
       <div
-        className="fixed inset-0 bg-[#1A1614]/70 transition-opacity animate-in fade-in duration-150"
-        onClick={onClose}
-      />
-
-      {/* Modal Dialog Content (Warm paper editorial modal) */}
-      <div
-        data-lenis-prevent
-        className="relative w-full max-w-4xl bg-[#FCFAF7] border border-[#D9D1C5] rounded-lg shadow-xl overflow-hidden z-10 my-auto animate-in fade-in zoom-in-95 duration-150 max-h-[90vh] flex flex-col text-[#1A1614]"
+        ref={dialogRef}
+        className="glass-surface w-full max-w-2xl p-6 sm:p-7 relative my-auto"
       >
-        {/* Top Header Bar */}
-        <div className="shrink-0 z-20 flex items-center justify-between px-6 py-4 bg-[#FAF7F2] border-b border-[#D9D1C5]">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-[#6B625A]">
-              {project.category}
-            </span>
-            <span className="text-xs font-mono text-[#D9D1C5]">/</span>
-            <span className="text-xs font-mono text-[#6B625A]">
-              {project.year}
-            </span>
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <div>
+            <p className="font-mono-meta text-xs uppercase tracking-wider text-[#9AA9A2]">
+              {copy.category}
+            </p>
+            <h3
+              id="projectModalTitle"
+              className="font-display font-bold text-2xl text-[#EDF1EB] mt-1"
+            >
+              {meta.title}
+            </h3>
           </div>
-
           <button
+            ref={closeBtnRef}
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-md bg-[#FCFAF7] border border-[#D9D1C5] text-[#6B625A] hover:text-[#1A1614] hover:border-[#1A1614] transition-colors cursor-pointer"
-            aria-label="Close modal"
+            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-[rgba(237,241,235,0.14)] text-[#EDF1EB] hover:bg-[rgba(237,241,235,0.08)] shrink-0"
+            aria-label={t.a11y.closeModalAria}
           >
-            <CloseIcon className="w-4 h-4" />
+            ×
           </button>
         </div>
 
-        {/* Scrollable Body */}
-        <div
-          ref={scrollBodyRef}
-          data-lenis-prevent
-          tabIndex={0}
-          className="flex-1 min-h-0 p-6 sm:p-8 overflow-y-auto overscroll-contain space-y-8 focus:outline-none"
-        >
-          {/* Title & Headline */}
-          <div>
-            <h2 className="font-display font-black text-2xl sm:text-4xl text-[#1A1614] tracking-tight mb-2">
-              {project.title}
-            </h2>
-            <p className="text-base sm:text-lg text-[#6B625A]">
-              {project.subtitle}
-            </p>
-          </div>
+        <ProjectPreview
+          url={meta.url}
+          src={meta.screenshots[safeIndex]}
+          alt={copy.screenLabels[safeIndex]}
+          variant="modal"
+          className="mb-3"
+        />
 
-          {/* Key Metrics */}
-          {project.metrics && project.metrics.length > 0 && (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 rounded-lg bg-[#FAF7F2] border border-[#D9D1C5]">
-              {project.metrics.map((metric, idx) => (
-                <div key={idx} className="p-3">
-                  <div className="font-display font-black text-xl sm:text-2xl text-[#1A1614]">
-                    {metric.value}
-                  </div>
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#6B625A] mt-1">
-                    {metric.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Screenshots Showcase */}
-          {project.screenshots && project.screenshots.length > 0 && (
-            <div className="space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-[#1A1614] uppercase">
-                  <GridIcon className="w-4 h-4 text-[#E8341C]" />
-                  Application Interface &amp; Live Screens
-                </h3>
-                <span className="text-[11px] font-mono text-[#6B625A]">
-                  {activeScreenshotIdx + 1} of {project.screenshots.length}
-                </span>
-              </div>
-
-              {/* Main Featured Screenshot */}
-              <div className="relative aspect-[16/8] sm:aspect-[16/7.5] w-full rounded-md overflow-hidden bg-[#181615] border border-[#D9D1C5] shadow-xs group">
+        {meta.screenshots.length > 1 && (
+          <div
+            className="flex flex-wrap items-center gap-2 mb-4"
+            role="group"
+            aria-label={t.a11y.projectScreensAria}
+          >
+            {meta.screenshots.map((src, idx) => (
+              <button
+                key={src}
+                type="button"
+                aria-pressed={idx === safeIndex}
+                aria-label={copy.screenLabels[idx]}
+                onClick={() => setActiveIndex(idx)}
+                className={`relative w-20 h-12 min-w-[44px] min-h-[44px] rounded-md overflow-hidden bg-[#0B211B] border transition-colors ${
+                  idx === safeIndex
+                    ? "border-[#91B8B5] ring-1 ring-[#91B8B5]"
+                    : "border-[rgba(237,241,235,0.14)] hover:border-[rgba(237,241,235,0.35)]"
+                }`}
+              >
                 <Image
-                  src={project.screenshots[activeScreenshotIdx].url}
-                  alt={project.screenshots[activeScreenshotIdx].title}
+                  src={src}
+                  alt=""
                   fill
-                  className="object-contain object-center"
-                  sizes="(max-width: 768px) 100vw, 896px"
-                  priority
-                  quality={85}
+                  unoptimized
+                  sizes="80px"
+                  className="object-cover object-top"
                 />
-                <a
-                  href={project.screenshots[activeScreenshotIdx].url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="absolute top-3 right-3 px-2.5 py-1.5 rounded-md bg-[#1A1614] text-white text-xs font-mono font-medium flex items-center gap-1.5 opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity hover:bg-[#E8341C]"
-                  title="Open full resolution in new tab"
-                >
-                  <span className="hidden sm:inline">Full Resolution</span>
-                  <MaximizeIcon className="w-3.5 h-3.5" />
-                </a>
-              </div>
-
-              {/* Caption Card */}
-              <div className="p-3.5 sm:p-4 rounded-lg bg-[#FAF7F2] border border-[#D9D1C5]">
-                <p className="text-xs sm:text-sm font-mono font-bold text-[#1A1614]">
-                  {project.screenshots[activeScreenshotIdx].title}
-                </p>
-                <p className="text-xs sm:text-sm text-[#6B625A] mt-1 leading-relaxed">
-                  {project.screenshots[activeScreenshotIdx].caption}
-                </p>
-              </div>
-
-              {/* Screenshot Selector Buttons */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                {project.screenshots.map((s, idx) => {
-                  const isActive = idx === activeScreenshotIdx;
-                  return (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveScreenshotIdx(idx)}
-                      className={`relative aspect-[16/8] sm:aspect-[16/7] rounded-md overflow-hidden border text-left transition-all duration-200 cursor-pointer ${
-                        isActive
-                          ? "border-[#E8341C] ring-2 ring-[#E8341C]/30 shadow-xs"
-                          : "border-[#D9D1C5] opacity-70 hover:opacity-100 hover:border-[#1A1614]"
-                      }`}
-                    >
-                      <Image
-                        src={s.url}
-                        alt={s.title}
-                        fill
-                        className="object-cover object-top"
-                        sizes="(max-width: 640px) 30vw, 260px"
-                        quality={75}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-1.5 sm:p-2">
-                        <span className="text-[9px] sm:text-[10px] font-mono font-medium text-white line-clamp-1 leading-tight">
-                          {idx + 1}. {s.title}
-                        </span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Project Overview */}
-          <div className="space-y-3">
-            <h3 className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-[#1A1614] uppercase">
-              <LayersIcon className="w-4 h-4 text-[#E8341C]" />
-              System Overview
-            </h3>
-            <p className="text-base text-[#1A1614] leading-relaxed font-normal">
-              {project.overview}
-            </p>
+              </button>
+            ))}
           </div>
+        )}
 
-          {/* Challenge & Solution Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-5 rounded-lg bg-[#FAF7F2] border border-[#D9D1C5]">
-              <h4 className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-[#E8341C] uppercase mb-2">
-                <CpuIcon className="w-4 h-4" />
-                The Engineering Challenge
-              </h4>
-              <p className="text-sm text-[#6B625A] leading-relaxed">
-                {project.challenge}
-              </p>
-            </div>
+        <p className="font-mono-meta text-xs text-[#EDF1EB] mb-1">
+          {copy.screenLabels[safeIndex]}
+        </p>
+        <p className="font-mono-meta text-xs text-[#9AA9A2] mb-1">
+          {meta.stack}
+        </p>
+        <p className="text-xs text-[#9AA9A2] mb-4">{copy.highlight}</p>
 
-            <div className="p-5 rounded-lg bg-[#FAF7F2] border border-[#D9D1C5]">
-              <h4 className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-[#1A1614] uppercase mb-2">
-                <TrendingUpIcon className="w-4 h-4 text-[#E8341C]" />
-                The Architectural Solution
-              </h4>
-              <p className="text-sm text-[#6B625A] leading-relaxed">
-                {project.solution}
-              </p>
-            </div>
-          </div>
+        <p className="text-sm text-[#9AA9A2] leading-relaxed mb-5">
+          {copy.description}
+        </p>
 
-          {/* Architectural Highlights */}
-          <div className="space-y-3">
-            <h3 className="flex items-center gap-2 text-xs font-mono font-bold tracking-widest text-[#1A1614] uppercase">
-              <ShieldCheckIcon className="w-4 h-4 text-[#E8341C]" />
-              Architectural Highlights
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {project.architectureHighlights.map((point, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-start gap-2.5 p-3 rounded-md bg-[#FAF7F2] border border-[#D9D1C5]"
-                >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#E8341C] shrink-0 mt-2" />
-                  <span className="text-xs text-[#1A1614] leading-normal">
-                    {point}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Tech Stack */}
-          <div className="space-y-3">
-            <h3 className="text-xs font-mono font-bold tracking-widest text-[#6B625A] uppercase">
-              Technologies &amp; Tools
-            </h3>
-            <div className="text-xs font-mono text-[#6B625A]">
-              {project.techStack.join(" • ")}
-            </div>
-          </div>
+        <div className="flex flex-wrap gap-2 mb-6">
+          {copy.modalTags.map((tag) => (
+            <span key={tag} className="project-tag">
+              {tag}
+            </span>
+          ))}
         </div>
 
-        {/* Modal Bottom Footer Actions */}
-        <div className="shrink-0 z-20 flex flex-wrap items-center justify-between gap-3 px-6 py-4 bg-[#FAF7F2] border-t border-[#D9D1C5]">
-          <div className="text-xs text-[#6B625A] font-mono">
-            Full-Stack Case Study breakdown
-          </div>
-
-          <div className="flex items-center gap-3">
-            {project.githubUrl && (
-              <a
-                href={project.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-4 py-2 rounded-md bg-[#FCFAF7] border border-[#D9D1C5] text-xs font-semibold text-[#1A1614] hover:border-[#1A1614] transition-all"
-              >
-                <GithubIcon className="w-3.5 h-3.5" />
-                <span>View Source</span>
-              </a>
-            )}
-
-            {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 px-5 py-2 rounded-md bg-[#E8341C] text-white text-xs font-bold hover:brightness-105 transition-all shadow-xs"
-              >
-                <span>Live Demo</span>
-                <ExternalLinkIcon className="w-3.5 h-3.5" />
-              </a>
-            )}
-          </div>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <button
+            type="button"
+            onClick={onRequestSimilar}
+            className="btn-decision flex-1"
+          >
+            {t.work.modalCta}
+          </button>
+          <button type="button" onClick={onClose} className="btn-outline">
+            {t.work.modalClose}
+          </button>
         </div>
       </div>
     </div>

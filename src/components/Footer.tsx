@@ -1,55 +1,70 @@
 "use client";
 
-import React from "react";
-import { portfolioData } from "@/data/portfolioData";
+import BrandMark from "@/components/BrandMark";
+import { useLanguage } from "@/context/LanguageContext";
+import { buildWhatsAppUrl, GITHUB_URL, LINKEDIN_URL } from "@/lib/site";
 
 export default function Footer() {
-  const scrollToTop = () => {
-    if (window.__lenisSmooth) {
-      window.__lenisSmooth.scrollTo(0, { duration: 0.9 });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  };
+  const { t } = useLanguage();
 
   return (
-    <footer className="py-12 bg-[#FAF7F2] border-t border-[#D9D1C5] relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          {/* Monogram & Copyright */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 text-center sm:text-left">
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#FCFAF7] border border-[#D9D1C5] flex items-center justify-center font-bold text-xs">
-                <span className="text-[#E8341C]">S</span>Y
-              </div>
-              <span className="font-display font-bold text-sm tracking-wide text-[#1A1614]">
-                {portfolioData.personal.name}
-              </span>
-            </div>
-
-            <span className="hidden sm:inline text-[#D9D1C5]">|</span>
-
-            <p className="text-xs font-mono text-[#6B625A]">
-              © {new Date().getFullYear()} All rights reserved. Crafted with care and precision.
-            </p>
-          </div>
-
-          {/* System status pill */}
-          <div className="flex items-center gap-2 px-3 py-1 rounded-md bg-[#FCFAF7] border border-[#D9D1C5] text-[11px] font-mono text-[#6B625A]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#E8341C]"></span>
-            <span>All systems nominal</span>
-          </div>
-
-          {/* Back to Top */}
-          <button
-            onClick={scrollToTop}
-            className="group flex items-center gap-2 px-4 py-2 rounded-md bg-[#FCFAF7] border border-[#D9D1C5] text-xs font-mono text-[#1A1614] hover:border-[#E8341C] hover:text-[#E8341C] transition-all cursor-pointer"
-            aria-label="Back to top"
-          >
-            <span>Back to top</span>
-            <span className="font-bold text-sm leading-none transition-transform duration-200 group-hover:-translate-y-0.5">↑</span>
-          </button>
+    <footer
+      data-bg="#081914"
+      className="bg-[#081914] border-t border-[rgba(237,241,235,0.1)] py-6"
+    >
+      <div className="max-w-6xl mx-auto px-4 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-[#9AA9A2]">
+        <div className="flex items-center gap-2.5">
+          <BrandMark size={22} />
+          <span>{t.footer.copyright}</span>
         </div>
+
+        <nav
+          className="flex flex-wrap items-center justify-center gap-x-1 gap-y-0 text-xs font-mono-meta"
+          aria-label={t.a11y.footerNavAria}
+        >
+          <a
+            href="#work"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 hover:text-[#EDF1EB] transition-colors"
+          >
+            {t.footer.work}
+          </a>
+          <a
+            href="#pricing"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 hover:text-[#EDF1EB] transition-colors"
+          >
+            {t.footer.pricing}
+          </a>
+          <a
+            href="#process"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 hover:text-[#EDF1EB] transition-colors"
+          >
+            {t.footer.process}
+          </a>
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 hover:text-[#EDF1EB] transition-colors"
+          >
+            GitHub
+          </a>
+          <a
+            href={LINKEDIN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 hover:text-[#EDF1EB] transition-colors"
+          >
+            LinkedIn
+          </a>
+          <a
+            href={buildWhatsAppUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center px-2 hover:text-[#EDF1EB] transition-colors"
+          >
+            WhatsApp
+          </a>
+        </nav>
       </div>
     </footer>
   );

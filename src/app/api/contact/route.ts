@@ -1,19 +1,23 @@
 import { NextResponse } from "next/server";
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function sanitizeHeader(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const {
-      name,
-      email,
-      projectType,
-      features,
-      budget,
-      timeline,
-      notes,
-    } = body;
+    const { name, email, phone, projectType, budget, notes } = body ?? {};
 
-    // Strict input validation
     if (!name || typeof name !== "string" || name.trim().length === 0) {
       return NextResponse.json(
         { error: "Please enter your name." },
@@ -34,15 +38,22 @@ export async function POST(req: Request) {
 
     const clientName = name.trim();
     const clientEmail = email.trim();
-    const selectedType = projectType || "Not specified";
-    const selectedFeatures = Array.isArray(features)
-      ? features.join(", ")
-      : typeof features === "string" && features
-      ? features
-      : "None selected";
-    const selectedBudget = budget || "Not specified";
-    const selectedTimeline = timeline || "Not specified";
-    const additionalNotes = notes && typeof notes === "string" ? notes.trim() : "None";
+    const clientPhone =
+      phone && typeof phone === "string" && phone.trim()
+        ? phone.trim()
+        : "Not provided";
+    const selectedType =
+      projectType && typeof projectType === "string" && projectType.trim()
+        ? projectType.trim()
+        : "Not specified";
+    const selectedBudget =
+      budget && typeof budget === "string" && budget.trim()
+        ? budget.trim()
+        : "Not specified";
+    const additionalNotes =
+      notes && typeof notes === "string" && notes.trim()
+        ? notes.trim()
+        : "None";
 
     const resendApiKey = process.env.RESEND_API_KEY;
     const recipientEmail =
@@ -50,24 +61,27 @@ export async function POST(req: Request) {
 
     if (!resendApiKey) {
       if (process.env.NODE_ENV === "development") {
-        console.warn("RESEND_API_KEY is not defined. Email logged locally in development mode.");
+        console.warn(
+          "RESEND_API_KEY is not defined. Email logged locally in development mode."
+        );
         console.log({
           clientName,
           clientEmail,
+          clientPhone,
           selectedType,
-          selectedFeatures,
           selectedBudget,
-          selectedTimeline,
           additionalNotes,
         });
 
         return NextResponse.json({
           success: true,
-          message: "Inquiry received in local test mode.",
+          message: "Quote request received in local test mode.",
         });
       }
 
-      console.error("RESEND_API_KEY is missing in production environment variables.");
+      console.error(
+        "RESEND_API_KEY is missing in production environment variables."
+      );
       return NextResponse.json(
         {
           error:
@@ -77,62 +91,68 @@ export async function POST(req: Request) {
       );
     }
 
-    // Modern styled HTML email with clean editorial layout and direct Reply-To
+    const safeName = escapeHtml(clientName);
+    const safeEmail = escapeHtml(clientEmail);
+    const safePhone = escapeHtml(clientPhone);
+    const safeType = escapeHtml(selectedType);
+    const safeBudget = escapeHtml(selectedBudget);
+    const safeNotes = escapeHtml(additionalNotes);
+
     const htmlEmail = `
       <!DOCTYPE html>
       <html>
       <head>
         <meta charset="utf-8">
         <style>
-          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f7f6f4; margin: 0; padding: 24px; color: #1a1614; }
-          .container { max-width: 580px; margin: 0 auto; background: #ffffff; border: 1px solid #e5dfd5; border-radius: 16px; overflow: hidden; }
-          .header { background: #1a1614; padding: 24px 28px; color: #f2ede4; }
-          .header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
-          .header p { margin: 6px 0 0; font-size: 13px; color: #a8a29e; }
+          body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #081914; margin: 0; padding: 24px; color: #EDF1EB; }
+          .container { max-width: 580px; margin: 0 auto; background: #123027; border: 1px solid rgba(237, 241, 235, 0.14); border-radius: 12px; overflow: hidden; }
+          .header { background: #081914; padding: 24px 28px; border-bottom: 1px solid rgba(237, 241, 235, 0.1); }
+          .header h1 { margin: 0; font-size: 20px; font-weight: 700; color: #EDF1EB; }
+          .header p { margin: 6px 0 0; font-size: 13px; color: #9AA9A2; }
           .content { padding: 28px; }
-          .row { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid #f0ece6; }
-          .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #6b625a; margin-bottom: 4px; }
-          .value { font-size: 15px; color: #1a1614; line-height: 1.4; font-weight: 500; }
-          .badge { display: inline-block; padding: 3px 10px; background: #f4ede4; border: 1px solid #e2dad0; border-radius: 8px; font-size: 12px; font-weight: 600; color: #e8341c; }
-          .notes-box { background: #faf8f5; border: 1px solid #e8e2d8; border-radius: 10px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: #2c2825; white-space: pre-wrap; }
-          .footer { padding: 20px 28px; background: #faf8f5; border-top: 1px solid #e5dfd5; text-align: center; }
-          .reply-btn { display: inline-block; padding: 12px 24px; background: #e8341c; color: #ffffff !important; text-decoration: none; border-radius: 10px; font-weight: 700; font-size: 14px; }
+          .row { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid rgba(237, 241, 235, 0.08); }
+          .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700; color: #9AA9A2; margin-bottom: 4px; }
+          .value { font-size: 15px; color: #EDF1EB; line-height: 1.4; font-weight: 500; }
+          .badge { display: inline-block; padding: 4px 10px; background: rgba(145, 184, 181, 0.14); border: 1px solid #91B8B5; border-radius: 8px; font-size: 12px; font-weight: 600; color: #EDF1EB; }
+          .notes-box { background: #0B211B; border: 1px solid rgba(145, 184, 181, 0.16); border-radius: 8px; padding: 14px 16px; font-size: 14px; line-height: 1.5; color: #EDF1EB; white-space: pre-wrap; }
+          .footer { padding: 20px 28px; background: #081914; border-top: 1px solid rgba(237, 241, 235, 0.1); text-align: center; }
+          .reply-btn { display: inline-block; padding: 12px 24px; background: #91B8B5; color: #081914 !important; text-decoration: none; border-radius: 8px; font-weight: 700; font-size: 14px; }
         </style>
       </head>
       <body>
         <div class="container">
           <div class="header">
-            <h1>New Free Quote Request</h1>
-            <p>Submitted via your portfolio quote request form</p>
+            <h1>codillylab — New Quote Request</h1>
+            <p>Submitted via the codillylab portfolio quote form</p>
           </div>
           <div class="content">
             <div class="row">
               <div class="label">Client Name</div>
-              <div class="value">${clientName}</div>
+              <div class="value">${safeName}</div>
             </div>
             <div class="row">
               <div class="label">Client Email</div>
-              <div class="value"><a href="mailto:${clientEmail}" style="color: #e8341c; text-decoration: none;">${clientEmail}</a></div>
+              <div class="value"><a href="mailto:${safeEmail}" style="color: #91B8B5; text-decoration: none;">${safeEmail}</a></div>
+            </div>
+            <div class="row">
+              <div class="label">WhatsApp / Phone</div>
+              <div class="value">${safePhone}</div>
             </div>
             <div class="row">
               <div class="label">Project Type</div>
-              <div class="value"><span class="badge">${selectedType}</span></div>
+              <div class="value"><span class="badge">${safeType}</span></div>
             </div>
             <div class="row">
-              <div class="label">Requested Features</div>
-              <div class="value">${selectedFeatures}</div>
-            </div>
-            <div class="row">
-              <div class="label">Target Timeline</div>
-              <div class="value">${selectedTimeline}</div>
+              <div class="label">Estimated Budget</div>
+              <div class="value">${safeBudget}</div>
             </div>
             <div style="margin-top: 18px;">
               <div class="label">Project Details &amp; Notes</div>
-              <div class="notes-box">${additionalNotes}</div>
+              <div class="notes-box">${safeNotes}</div>
             </div>
           </div>
           <div class="footer">
-            <a href="mailto:${clientEmail}?subject=Re: Your Free Quote Request" class="reply-btn">Reply to ${clientName}</a>
+            <a href="mailto:${safeEmail}?subject=Re%3A%20Your%20codillylab%20Quote%20Request" class="reply-btn">Reply to ${safeName}</a>
           </div>
         </div>
       </body>
@@ -140,15 +160,15 @@ export async function POST(req: Request) {
     `;
 
     const plainText = `
-New Free Quote Request
-======================
+codillylab — New Quote Request
+==============================
 Client Name: ${clientName}
 Client Email: ${clientEmail}
+WhatsApp / Phone: ${clientPhone}
 Project Type: ${selectedType}
-Features: ${selectedFeatures}
-Timeline: ${selectedTimeline}
+Estimated Budget: ${selectedBudget}
 
-Client Notes:
+Project Details & Notes:
 ${additionalNotes}
     `.trim();
 
@@ -159,10 +179,10 @@ ${additionalNotes}
         Authorization: `Bearer ${resendApiKey}`,
       },
       body: JSON.stringify({
-        from: "Portfolio Quote <onboarding@resend.dev>",
+        from: "codillylab Quote <onboarding@resend.dev>",
         to: [recipientEmail],
         reply_to: clientEmail,
-        subject: `[Free Quote Request] ${clientName} • ${selectedType} (${selectedTimeline})`,
+        subject: `[codillylab Quote] ${sanitizeHeader(clientName)} • ${sanitizeHeader(selectedType)}`,
         html: htmlEmail,
         text: plainText,
       }),

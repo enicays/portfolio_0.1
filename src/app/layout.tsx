@@ -1,105 +1,42 @@
-import type { Metadata, Viewport } from "next";
-import { Poppins, Roboto } from "next/font/google";
-import { portfolioData } from "@/data/portfolioData";
+import type { Metadata } from "next";
+import {
+  Space_Grotesk,
+  Plus_Jakarta_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import "./globals.css";
+import { LanguageProvider } from "@/context/LanguageContext";
 
-const poppins = Poppins({
-  variable: "--font-poppins",
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  weight: ["600", "700"],
   display: "swap",
+  variable: "--font-space-grotesk",
 });
 
-const roboto = Roboto({
-  variable: "--font-roboto",
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["300", "400", "500", "700", "900"],
+  weight: ["400", "500", "600", "700"],
   display: "swap",
+  variable: "--font-plus-jakarta",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL
-  ? process.env.NEXT_PUBLIC_SITE_URL
-  : process.env.VERCEL_PROJECT_PRODUCTION_URL
-  ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-  : process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "https://yacinesilem.dev";
-
-export const viewport: Viewport = {
-  themeColor: "#F2EDE4",
-  width: "device-width",
-  initialScale: 1,
-};
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-jetbrains",
+});
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: `${portfolioData.personal.name} | Full-Stack Software Developer`,
+  title: "codillylab — Websites & Apps That Bring In Clients",
   description:
-    "Websites and apps that bring in clients. Fast, reliable full-stack web applications from first idea to launch.",
-  keywords: [
-    portfolioData.personal.name,
-    "Full-Stack Developer",
-    "Software Developer",
-    "Next.js",
-    "React",
-    "TypeScript",
-    "Node.js",
-    "Portfolio",
-  ],
-  authors: [{ name: portfolioData.personal.name, url: siteUrl }],
-  creator: portfolioData.personal.name,
-  publisher: portfolioData.personal.name,
-  applicationName: "Silem Yacine Portfolio",
-  alternates: {
-    canonical: "/",
-  },
-  // Dedicated Open Graph Metadata for WhatsApp, Telegram, Facebook, LinkedIn
+    "codillylab engineers high-converting websites, e-commerce stores, and custom web apps for Algerian SMBs and international SaaS teams.",
   openGraph: {
-    title: `${portfolioData.personal.name} | Full-Stack Software Developer`,
+    title: "codillylab — Websites & Apps That Bring In Clients",
     description:
-      "Websites and apps that bring in clients. Fast, reliable full-stack web applications from first idea to launch.",
-    url: siteUrl,
-    siteName: "Silem Yacine Portfolio",
-    locale: "en_US",
+      "codillylab engineers high-converting websites, e-commerce stores, and custom web apps for Algerian SMBs and international SaaS teams.",
     type: "website",
-    images: [
-      {
-        url: "/og-image.png",
-        secureUrl: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: `${portfolioData.personal.name} - Full-Stack Software Developer Portfolio`,
-        type: "image/png",
-      },
-      {
-        url: "/og-image-square.png",
-        secureUrl: "/og-image-square.png",
-        width: 600,
-        height: 600,
-        alt: `${portfolioData.personal.name} - Square Profile Card for WhatsApp`,
-        type: "image/png",
-      },
-    ],
-  },
-  // Twitter Card Metadata (Telegram also reads this for large-format media preview)
-  twitter: {
-    card: "summary_large_image",
-    title: `${portfolioData.personal.name} | Full-Stack Software Developer`,
-    description:
-      "Websites and apps that bring in clients. Fast, reliable full-stack web applications from first idea to launch.",
-    images: ["/og-image.png"],
-    creator: "@enicays",
-  },
-  // Additional tags specifically recognized by WhatsApp and Telegram link unfurlers
-  other: {
-    "og:image:type": "image/png",
-    "og:image:width": "1200",
-    "og:image:height": "630",
-    "twitter:image:alt": `${portfolioData.personal.name} - Full-Stack Software Developer`,
-    "format-detection": "telephone=no",
-  },
-  icons: {
-    icon: "/favicon.ico",
   },
 };
 
@@ -109,11 +46,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${poppins.variable} ${roboto.variable} antialiased bg-[#F2EDE4] text-[#1A1614] selection:bg-[#E8341C] selection:text-white`}
-      >
-        {children}
+    <html
+      lang="en"
+      dir="ltr"
+      className={`scroll-smooth ${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="antialiased">
+        <LanguageProvider>{children}</LanguageProvider>
       </body>
     </html>
   );
